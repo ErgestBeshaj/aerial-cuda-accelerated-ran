@@ -624,6 +624,7 @@ void Peer::create_rx_rule(const std::vector<uint16_t>& eAxC_list_ul,const std::v
                 {.type = RTE_FLOW_ACTION_TYPE_END}};
                 for(auto eAxC:eAxC_list_ul)
                 {
+                    memcpy(eth_spec.src.addr_bytes, ru_mac_addr_for_eaxc(info_, eAxC).bytes, RTE_ETHER_ADDR_LEN);
                     memset(&ecpri_spec, 0, sizeof(ecpri_spec));
                     memset(&ecpri_mask, 0, sizeof(ecpri_mask));
                     ecpri_spec.hdr.common.type = RTE_ECPRI_MSG_TYPE_IQ_DATA;
@@ -666,6 +667,7 @@ void Peer::create_rx_rule(const std::vector<uint16_t>& eAxC_list_ul,const std::v
                 {.type = RTE_FLOW_ACTION_TYPE_END}};
             for(auto eAxC:eAxC_list_srs)
             {
+                memcpy(eth_spec.src.addr_bytes, ru_mac_addr_for_eaxc(info_, eAxC).bytes, RTE_ETHER_ADDR_LEN);
                 memset(&ecpri_spec, 0, sizeof(ecpri_spec));
                 memset(&ecpri_mask, 0, sizeof(ecpri_mask));
                 ecpri_spec.hdr.common.type = RTE_ECPRI_MSG_TYPE_IQ_DATA;
@@ -727,6 +729,17 @@ void Peer::create_rx_rule(const std::vector<uint16_t>& eAxC_list_ul,const std::v
         }
 
         rx_flow_rules_.emplace_back(new RxFlowRule(port_id, flow));
+
+        if(!info_.alt_dst_eAxC_list.empty())
+        {
+            memcpy(eth_spec.src.addr_bytes, info_.alt_dst_mac_addr.bytes, RTE_ETHER_ADDR_LEN);
+            auto alt_flow = rte_flow_create(port_id, &attr, patterns, actions, &err);
+            if(alt_flow == nullptr)
+            {
+                THROW_FH(EINVAL, StringBuilder() << "Failed to create the alternate-endpoint flow rule for Peer #" << info_.id << " on NIC " << name << ": " << err.message);
+            }
+            rx_flow_rules_.emplace_back(new RxFlowRule(port_id, alt_flow));
+        }
     }
 }
 

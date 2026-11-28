@@ -220,6 +220,8 @@
 #define YAML_PARAM_CELL_RU_TYPE "ru_type"
 #define YAML_PARAM_CELL_SRC_MAC_ADDR "src_mac_addr"
 #define YAML_PARAM_CELL_DST_MAC_ADDR "dst_mac_addr"
+#define YAML_PARAM_CELL_ALT_DST_MAC_ADDR "alt_dst_mac_addr"
+#define YAML_PARAM_CELL_EAXC_ID_ALT_DST "eAxC_id_alt_dst"
 #define YAML_PARAM_CELL_TXQ_COUNT_UPLANE "txq_count_uplane"
 #define YAML_PARAM_CELL_VLAN "vlan"
 #define YAML_PARAM_CELL_PCP "pcp"

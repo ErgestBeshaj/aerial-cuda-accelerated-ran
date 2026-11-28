@@ -590,6 +590,8 @@ private:
     ////////////////////////////////////////////////////////////////////////////////////////////////////////
     std::array<uint8_t, 6> src_eth_addr;                          ///< Source MAC address for this cell
     std::array<uint8_t, 6> dst_eth_addr;                          ///< Destination MAC address (O-RU)
+    std::array<uint8_t, 6> alt_dst_eth_addr{};                    ///< Second endpoint of the same O-RU, zero if none
+    std::vector<uint16_t>  alt_dst_eAxC_ids;                      ///< eAxCs served by alt_dst_eth_addr
     uint16_t vlan_tci;                                            ///< VLAN Tag Control Information (Priority + VID)
     uint8_t txq_count_uplane;                                     ///< Number of U-plane transmit queues
     uint16_t txq_size_cplane;                                     ///< C-plane transmit queue size

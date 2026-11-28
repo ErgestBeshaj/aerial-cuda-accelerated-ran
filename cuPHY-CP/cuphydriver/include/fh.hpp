@@ -394,7 +394,9 @@ public:
         std::vector<uint16_t>&         eAxC_list_ul,
         std::vector<uint16_t>&         eAxC_list_srs,
         std::vector<uint16_t>&         eAxC_list_dl,
-        uint16_t                       max_num_prbs_per_symbol = ORAN_MAX_PRB_X_SLOT);
+        uint16_t                       max_num_prbs_per_symbol = ORAN_MAX_PRB_X_SLOT,
+        std::array<uint8_t, 6>         alt_dst_eth_addr = {},
+        const std::vector<uint16_t>&   alt_dst_eAxC_list = {});
     
     /**
      * @brief Remove a registered fronthaul peer

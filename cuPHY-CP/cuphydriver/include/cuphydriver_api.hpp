@@ -233,6 +233,8 @@ struct cell_mplane_info
 
     std::array<uint8_t, 6> src_eth_addr;                        ///< Source MAC address for ORAN fronthaul
     std::array<uint8_t, 6> dst_eth_addr;                        ///< Destination MAC address for ORAN fronthaul
+    std::array<uint8_t, 6> alt_dst_eth_addr;                    ///< Second endpoint of the same O-RU (another processing element), zero if none
+    std::vector<uint16_t>  alt_dst_eAxC_ids;                    ///< eAxCs served by alt_dst_eth_addr (C-plane sent there, U-plane received from there)
     std::string            nic_name;                            ///< Network interface card name
     uint32_t               nic_index;                           ///< Network interface card index
     uint16_t               vlan_tci;                            ///< VLAN Tag Control Information (TCI)

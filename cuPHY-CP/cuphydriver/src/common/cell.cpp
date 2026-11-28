@@ -60,6 +60,8 @@ Cell::Cell(
     ru                     = _mplane.ru;
     src_eth_addr           = _mplane.src_eth_addr;
     dst_eth_addr           = _mplane.dst_eth_addr;
+    alt_dst_eth_addr       = _mplane.alt_dst_eth_addr;
+    alt_dst_eAxC_ids       = _mplane.alt_dst_eAxC_ids;
     vlan_tci               = _mplane.vlan_tci;
     txq_count_uplane       = _mplane.nic_cfg.txq_count_uplane;
     nic_name               = _mplane.nic_name;
@@ -144,7 +146,7 @@ Cell::Cell(
     TI_GENERIC_ADD("registerPeer");
     for(auto& nic : fh_proxy->getNicList())
     {
-        if(fh_proxy->registerPeer(mplane_id, nic2peer_map[nic], src_eth_addr, dst_eth_addr, vlan_tci, txq_count_uplane, dl_comp_meth, dl_bit_width, gDev->getId(), nic, &nic2doca_rxq_info_map[nic], &nic2doca_rxq_info_srs_map[nic], eAxC_list_uplink, (std::vector<uint16_t>&)geteAxCIdsSrs(), (std::vector<uint16_t>&)geteAxCIdsPdsch()))
+        if(fh_proxy->registerPeer(mplane_id, nic2peer_map[nic], src_eth_addr, dst_eth_addr, vlan_tci, txq_count_uplane, dl_comp_meth, dl_bit_width, gDev->getId(), nic, &nic2doca_rxq_info_map[nic], &nic2doca_rxq_info_srs_map[nic], eAxC_list_uplink, (std::vector<uint16_t>&)geteAxCIdsSrs(), (std::vector<uint16_t>&)geteAxCIdsPdsch(), ORAN_MAX_PRB_X_SLOT, alt_dst_eth_addr, alt_dst_eAxC_ids))
             PHYDRIVER_THROW_EXCEPTIONS(-1, "Add Peer for cell returned error");
 
         TI_GENERIC_ADD("registerFlow");

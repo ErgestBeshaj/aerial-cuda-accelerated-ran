@@ -246,7 +246,9 @@ int FhProxy::registerPeer(
     std::vector<uint16_t>&         eAxC_list_ul,
     std::vector<uint16_t>&         eAxC_list_srs,
     std::vector<uint16_t>&         eAxC_list_dl,
-    uint16_t                       max_num_prbs_per_symbol)
+    uint16_t                       max_num_prbs_per_symbol,
+    std::array<uint8_t, 6>         alt_dst_eth_addr,
+    const std::vector<uint16_t>&   alt_dst_eAxC_list)
 {
     PeerHandle peer;
     PeerInfo peer_info;
@@ -268,6 +270,11 @@ int FhProxy::registerPeer(
     peer_info.dst_mac_addr.bytes[4]       = dst_eth_addr[4];
     peer_info.dst_mac_addr.bytes[5]       = dst_eth_addr[5];
     peer_info.vlan.tci                    = vlan_tci;
+    for(size_t i = 0; i < alt_dst_eth_addr.size(); ++i)
+    {
+        peer_info.alt_dst_mac_addr.bytes[i] = alt_dst_eth_addr[i];
+    }
+    peer_info.alt_dst_eAxC_list = alt_dst_eAxC_list;
     peer_info.ud_comp_info.iq_sample_size = dl_bit_width; //USER_DATA_IQ_BIT_WIDTH;     // Ignored if FLOW_TYPE_CPLANE
     peer_info.ud_comp_info.method = dl_comp_meth;
 

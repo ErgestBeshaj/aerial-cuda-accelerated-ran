@@ -413,7 +413,24 @@ struct PeerInfo
     uint8_t                 enable_srs;             //!< Set to 1 if SRS channel is enabled
     uint16_t                max_num_prbs_per_symbol;//!< Cell BW
     bool                    share_txqs = false;     //!< Set to true if you want to share txqs among all peers
+    MacAddr                 alt_dst_mac_addr{};     //!< Second endpoint of the same RU (another processing element), all zero if none
+    std::vector<uint16_t>   alt_dst_eAxC_list{};    //!< eAxCs served by alt_dst_mac_addr: their C-plane goes there, their U-plane comes from there
 };
+
+/******************************************************************/ /**
+ * \brief RU MAC address that serves an eAxC: the peer's alt_dst_mac_addr if the eAxC is listed for it, else dst_mac_addr
+ */
+inline MacAddr const& ru_mac_addr_for_eaxc(PeerInfo const& info, uint16_t eAxC)
+{
+    for(auto e : info.alt_dst_eAxC_list)
+    {
+        if(e == eAxC)
+        {
+            return info.alt_dst_mac_addr;
+        }
+    }
+    return info.dst_mac_addr;
+}
 
 /******************************************************************/ /**
  * \brief Add a new peer

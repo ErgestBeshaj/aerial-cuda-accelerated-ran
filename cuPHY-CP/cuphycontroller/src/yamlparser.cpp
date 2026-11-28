@@ -483,6 +483,26 @@ int YamlParser::parse_single_cell(yaml::node cell, std::string *p_unique_nic_inf
 
         parse_eth_addr(dst_eth_addr_str, mplane_cfg.dst_eth_addr);
 
+        // Optional second endpoint of the same O-RU (another processing element) for the eAxCs listed with it
+        mplane_cfg.alt_dst_eth_addr = {};
+        mplane_cfg.alt_dst_eAxC_ids.clear();
+        if (cell.has_key(YAML_PARAM_CELL_ALT_DST_MAC_ADDR)) {
+            std::string alt_dst_eth_addr_str = static_cast<std::string>(cell[YAML_PARAM_CELL_ALT_DST_MAC_ADDR]);
+            if (!is_valid_mac_address(alt_dst_eth_addr_str) || alt_dst_eth_addr_str == dst_eth_addr_str ||
+                !cell.has_key(YAML_PARAM_CELL_EAXC_ID_ALT_DST)) {
+                NVLOGE_FMT(TAG, AERIAL_CONFIG_EVENT, "Cell id {}: {} needs a valid MAC address other than {} and a list {}",
+                           mplane_cfg.mplane_id, YAML_PARAM_CELL_ALT_DST_MAC_ADDR, YAML_PARAM_CELL_DST_MAC_ADDR, YAML_PARAM_CELL_EAXC_ID_ALT_DST);
+                return -1;
+            }
+            parse_eth_addr(alt_dst_eth_addr_str, mplane_cfg.alt_dst_eth_addr);
+            yaml::node alt_list = cell[YAML_PARAM_CELL_EAXC_ID_ALT_DST];
+            for (size_t i = 0; i < alt_list.length(); ++i) {
+                mplane_cfg.alt_dst_eAxC_ids.push_back(alt_list[i].as<uint16_t>());
+            }
+            NVLOGC_FMT(TAG, "Cell id {}: {} eAxC(s) served by second RU endpoint {}", mplane_cfg.mplane_id,
+                       mplane_cfg.alt_dst_eAxC_ids.size(), alt_dst_eth_addr_str);
+        }
+
         // cell_cfg.vlan_tci = static_cast<uint16_t>(cell[YAML_PARAM_CELL_VLAN]);
         mplane_cfg.vlan_tci = (static_cast<uint16_t>(cell[YAML_PARAM_CELL_VLAN]) & 0xfff) |
                 (static_cast<uint16_t>(cell[YAML_PARAM_CELL_PCP]) << 13);
