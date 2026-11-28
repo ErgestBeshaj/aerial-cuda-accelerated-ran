@@ -802,6 +802,9 @@ class DataLake {
 		const slot_command_api::srs_params* srsParams_{};
 		const ::cuphySrsDataOut_t* srsOut_{};
 		const ::cuphySrsStatPrms_t* srsStatPrms_{};
+		// Rows the last SRS slot needed: one per cell (IQ), one per UE (scalar and Hest)
+		std::atomic<uint32_t> srsIqRowsLastSlot{1};
+		std::atomic<uint32_t> srsUeRowsLastSlot{1};
 
 		// ClickHouse columns for SRS IQ
 		static std::shared_ptr<ch::ColumnInt16> srs_iq_data_column;

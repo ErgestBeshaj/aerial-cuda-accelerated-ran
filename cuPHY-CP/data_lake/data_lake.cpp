@@ -1170,6 +1170,8 @@ void DataLake::collectSrs(void)
 		NVLOGD_FMT(TAG_DATALAKE,"{:4}.{:02} collectSrs: 0 SRS UEs, skip",srsSlot_->sfn_,srsSlot_->slot_);
 		return;
 	}
+	srsIqRowsLastSlot.store(nCells);
+	srsUeRowsLastSlot.store(nSrsUes);
 
 	if (pSrsIq->tsTaiNs.size() + nCells > static_cast<size_t>(numRowsToInsertSrsIq)) {
 		NVLOGW_FMT(TAG_DATALAKE,"{:4}.{:02} {} us: Skipping SRS slot because {} SRS IQ buffer full, size: {}. Filled in {} ms",
@@ -1511,7 +1513,10 @@ void DataLake::doInsertsPusch() {
 void DataLake::doInsertsSrs() {
 	bool inserted = false;
 
-	if (pInsertSrsIq->tsTaiNs.size() == 0 && pSrsIq->tsTaiNs.size() >= static_cast<size_t>(numRowsToInsertSrsIq)) {
+	// Swap once the next slot would not fit: with rows of different sizes a ring can stop short of numRowsToInsert,
+	// and collectSrs then skips every slot.
+	if (pInsertSrsIq->tsTaiNs.size() == 0 && pSrsIq->tsTaiNs.size() > 0 &&
+	    pSrsIq->tsTaiNs.size() + srsIqRowsLastSlot.load() > static_cast<size_t>(numRowsToInsertSrsIq)) {
 		NVLOGD_FMT(TAG_DATALAKE,"{:4}.{:02} {} pSrsIq: {}, {} us since notify",
 			srsSlot_->sfn_,srsSlot_->slot_,__FUNCTION__,pSrsIq->bufferName,GET_ELAPSED_US(srsNotifyTime));
 		std::swap(pSrsIq, pInsertSrsIq);
@@ -1525,7 +1530,8 @@ void DataLake::doInsertsSrs() {
 		}
 	}
 
-	if (pInsertSrs->tsTaiNs.size() == 0 && pSrs->tsTaiNs.size() >= static_cast<size_t>(numRowsToInsertSrs)) {
+	if (pInsertSrs->tsTaiNs.size() == 0 && pSrs->tsTaiNs.size() > 0 &&
+	    pSrs->tsTaiNs.size() + srsUeRowsLastSlot.load() > static_cast<size_t>(numRowsToInsertSrs)) {
 		NVLOGD_FMT(TAG_DATALAKE,"{:4}.{:02} {} pSrs: {}, {} us since notify",
 			srsSlot_->sfn_,srsSlot_->slot_,__FUNCTION__,pSrs->bufferName,GET_ELAPSED_US(srsNotifyTime));
 		std::swap(pSrs, pInsertSrs);
@@ -1539,7 +1545,8 @@ void DataLake::doInsertsSrs() {
 		}
 	}
 
-	if (pInsertSrsHest->tsTaiNs.size() == 0 && pSrsHest->tsTaiNs.size() >= static_cast<size_t>(numRowsToInsertSrsHest)) {
+	if (pInsertSrsHest->tsTaiNs.size() == 0 && pSrsHest->tsTaiNs.size() > 0 &&
+	    pSrsHest->tsTaiNs.size() + srsUeRowsLastSlot.load() > static_cast<size_t>(numRowsToInsertSrsHest)) {
 		NVLOGD_FMT(TAG_DATALAKE,"{:4}.{:02} {} pSrsHest: {}, {} us since notify",
 			srsSlot_->sfn_,srsSlot_->slot_,__FUNCTION__,pSrsHest->bufferName,GET_ELAPSED_US(srsNotifyTime));
 		std::swap(pSrsHest, pInsertSrsHest);
