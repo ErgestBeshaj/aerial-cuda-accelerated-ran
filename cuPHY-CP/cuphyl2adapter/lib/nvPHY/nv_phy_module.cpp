@@ -655,6 +655,74 @@ PHY_module::PHY_module(yaml::node node_config) :
 
 }
 
+int PHY_module::release_srs_indication_buffers_on_ul_abort(const slot_command_api::slot_indication& slot)
+{
+    slot_command_api::srs_params* match = nullptr;
+    int found = 0;
+    for(auto& cmd : slot_command_array)
+    {
+        const auto& s3 = cmd.cell_groups.slot.slot_3gpp;
+        if(s3.sfn_ != slot.sfn_ || s3.slot_ != slot.slot_)
+        {
+            continue;
+        }
+        auto* sp = cmd.cell_groups.get_srs_params();
+        if(sp == nullptr || sp->cell_grp_info.nCells == 0)
+        {
+            continue;
+        }
+        match = sp;
+        ++found;
+    }
+    if(found != 1)
+    {
+        if(found > 1)
+        {
+            NVLOGW_FMT(TAG, "SFN {}.{}: UL C-plane abort: {} slot commands match, SRS.IND buffers left alone",
+                       slot.sfn_, slot.slot_, found);
+        }
+        return found == 0 ? 0 : -1;
+    }
+
+    int released = 0;
+    const int n_cells = std::min<int>(match->cell_grp_info.nCells, static_cast<int>(match->cell_index_list.size()));
+    for(int i = 0; i < n_cells; ++i)
+    {
+        const int cell_index = match->cell_index_list[i];
+        const int last = match->num_srs_ind_indexes[i];
+        if(cell_index < 0 || last < 0 || last >= slot_command_api::MAX_SRS_IND_PER_SLOT)
+        {
+            continue;
+        }
+        for(int j = 0; j <= last; ++j)
+        {
+            auto& desc = match->srs_indications[i][j];
+            if(desc.msg_buf == nullptr || desc.data_buf == nullptr)
+            {
+                continue;
+            }
+            nv::phy_mac_msg_desc msg_desc(desc);
+            try
+            {
+                transport(cell_index).tx_release(msg_desc);
+                desc = {};
+                ++released;
+            }
+            catch(const std::exception& ex)
+            {
+                NVLOGE_FMT(TAG, AERIAL_L2ADAPTER_EVENT, "SFN {}.{}: SRS.IND release on UL abort threw (cell_index {}): {}",
+                           slot.sfn_, slot.slot_, cell_index, ex.what());
+            }
+        }
+        match->num_srs_ind_indexes[i] = 0;
+    }
+    if(released > 0)
+    {
+        NVLOGW_FMT(TAG, "SFN {}.{}: UL C-plane abort: released {} SRS.IND nvIPC buffer(s)", slot.sfn_, slot.slot_, released);
+    }
+    return 1;
+}
+
 void PHY_module::incr_active_cells()
 {
     num_cells_active++;
@@ -1588,6 +1656,10 @@ bool PHY_module::check_time_threshold(std::chrono::nanoseconds now, uint16_t slo
                         int cell_index = srs_params->cell_index_list[i];
                         for(int j =0; j <= srs_params->num_srs_ind_indexes[i]; j++)
                         {
+                            if(srs_params->srs_indications[i][j].msg_buf == nullptr)
+                            {
+                                continue;
+                            }
                             NVLOGD_FMT(TAG, "{}.{}: releasing SRS IND cell_index {} srs_indications[{}][{}] = msg_id {}, cell_id {} msg_len {} data_len {} data_pool {} msg_buf {} data_buf {}", 
                                             ss_curr.u16.sfn, ss_curr.u16.slot, cell_index, i, j, 
                                             srs_params->srs_indications[i][j].msg_id, 
@@ -1599,6 +1671,7 @@ bool PHY_module::check_time_threshold(std::chrono::nanoseconds now, uint16_t slo
                                             srs_params->srs_indications[i][j].data_buf);
                             nv::phy_mac_msg_desc msg_desc(srs_params->srs_indications[i][j]);
                             transport(cell_index).tx_release(msg_desc);
+                            srs_params->srs_indications[i][j] = {};
                         }
                         srs_params->num_srs_ind_indexes[i] = 0;
                     }

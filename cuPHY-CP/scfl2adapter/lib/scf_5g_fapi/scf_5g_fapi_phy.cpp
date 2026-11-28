@@ -5005,6 +5005,11 @@ static void ul_tx_error_wrapper(void* context,
                                                 slot.sfn_, slot.slot_,
                                                 cell_idx_list[i], log_info);
     }
+    // cuphydriver aborts the slot after this error; its SRS task then skips the SRS callback
+    if(msg_id == SCF_FAPI_UL_TTI_REQUEST && error_id == SCF_ERROR_CODE_L1_UL_CPLANE_TX_ERROR)
+    {
+        phy_instance->release_srs_ind_on_ul_abort(slot);
+    }
 }
 
 /**
@@ -5894,6 +5899,11 @@ inline uint8_t convertdBToFapi(float value)
     return static_cast<uint8_t>((value - dbMin) / 0.5f); // Map to uint8_t
 }
 
+void phy::release_srs_ind_on_ul_abort(const slot_command_api::slot_indication& slot)
+{
+    phy_module().release_srs_indication_buffers_on_ul_abort(slot);
+}
+
 void phy::send_srs_indication(const slot_command_api::slot_indication& slot,
                                         const slot_command_api::srs_params& params,
                                         ::cuphySrsDataOut_t const* out,
@@ -5916,6 +5926,11 @@ void phy::send_srs_indication(const slot_command_api::slot_indication& slot,
                         slot.sfn_, slot.slot_, cell_index, srs_ind_index, params.num_srs_pdus_per_srs_ind[i][srs_ind_index]);
             if(params.num_srs_pdus_per_srs_ind[i][srs_ind_index] == 0)
                 break;
+            if(params.srs_indications[i][srs_ind_index].msg_buf == nullptr)
+            {
+                NVLOGW_FMT(TAG, "{}: SFN {}.{} SRS.IND buffer released already (UL slot aborted), not sent", __FUNCTION__, slot.sfn_, slot.slot_);
+                return;
+            }
 #ifndef SCF_FAPI_10_04_SRS
             nv::phy_mac_msg_desc tx_msg_desc;
             if (transport.tx_alloc(tx_msg_desc) < 0)

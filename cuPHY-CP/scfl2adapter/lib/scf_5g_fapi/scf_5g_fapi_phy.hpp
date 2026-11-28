@@ -549,6 +549,8 @@ public:
      *  @param[in] group_error Optional group L1 limit error context for extension payload.
      */
     void send_error_indication_l1(scf_fapi_message_id_e msg_id,  scf_fapi_error_codes_t error_code, uint16_t sfn, uint16_t slot, int32_t cell_idx, bool log_info = false, uint16_t total_errors=0, nv::slot_limit_cell_error_t* cell_error = nullptr, nv::slot_limit_group_error_t* group_error = nullptr);
+    // Free the SRS.IND buffers of a UL slot that cuphydriver aborted after it was enqueued
+    void release_srs_ind_on_ul_abort(const slot_command_api::slot_indication& slot);
     void send_released_harq_buffer_error_indication(const ReleasedHarqBufferInfo &released_harq_buffer_info, const slot_command_api::pusch_params* params, uint16_t sfn, uint16_t slot);
     void update_ssb_config();
     void update_prach_addln_configs();
