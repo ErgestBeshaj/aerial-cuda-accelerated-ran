@@ -1837,6 +1837,12 @@ int YamlParser::parse_cuphydriver_configs(yaml::node root)
             } else {
                 phydriver_config.num_rows_srs_hest = 90;
             }
+
+            if(data_cfg.has_key("srs_max_rx_ant")) {
+                phydriver_config.srs_max_rx_ant = data_cfg["srs_max_rx_ant"].as<uint16_t>();
+            } else {
+                phydriver_config.srs_max_rx_ant = 4;
+            }
             
             // E3 Agent enable flag (runtime configurable)
             if(data_cfg.has_key("e3_agent_enable")) {
@@ -1901,6 +1907,7 @@ int YamlParser::parse_cuphydriver_configs(yaml::node root)
             phydriver_config.num_rows_srs_iq = 40;
             phydriver_config.num_rows_srs = 70;
             phydriver_config.num_rows_srs_hest = 90;
+            phydriver_config.srs_max_rx_ant = 4;
             phydriver_config.datalake_drop_tables = 0;
             phydriver_config.datalake_compression = "";
             phydriver_config.e3_agent_enabled = false;
@@ -2352,6 +2359,10 @@ uint32_t YamlParser::get_cuphydriver_num_rows_srs() {
 
 uint32_t YamlParser::get_cuphydriver_num_rows_srs_hest() {
     return phydriver_config.num_rows_srs_hest;
+}
+
+uint16_t YamlParser::get_cuphydriver_srs_max_rx_ant() {
+    return phydriver_config.srs_max_rx_ant;
 }
 
 uint8_t YamlParser::get_cuphydriver_e3_agent_enabled() {

@@ -415,6 +415,7 @@ struct context_config
     uint32_t num_rows_srs_iq;                                   ///< Number of rows per batch for SRS IQ datalake ingestion
     uint32_t num_rows_srs;                                      ///< Number of rows per batch for SRS scalar+RbSNR datalake ingestion
     uint32_t num_rows_srs_hest;                                 ///< Number of rows per batch for SRS Hest datalake ingestion
+    uint16_t datalake_srs_max_rx_ant;                           ///< RX antennas the datalake's SRS IQ and Hest rows are sized for (1-64, 0=4)
     uint8_t e3_agent_enabled;                                   ///< Enable E3 agent for RIC integration (0=disabled, 1=enabled)
     uint16_t e3_rep_port;                                       ///< E3 agent reply port number
     uint16_t e3_pub_port;                                       ///< E3 agent publish port number

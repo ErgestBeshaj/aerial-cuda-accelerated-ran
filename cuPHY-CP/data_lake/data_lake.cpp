@@ -157,6 +157,8 @@ void DataLake::initMem(void) {
 
 	forEachSrsIqInfoMember(pSrsIq, [this](auto& vec) { vec.reserve(numRowsToInsertSrsIq); });
 	forEachSrsIqInfoMember(pInsertSrsIq, [this](auto& vec) { vec.reserve(numRowsToInsertSrsIq); });
+	NVLOGC_FMT(TAG_DATALAKE, "SRS rows sized for {} RX antennas: {} B IQ per cell, {} B Hest per UE",
+		srsRowRxAnt, maxSrsIqSamplesPerRow * sizeof(int16_t), maxSrsHestBytesPerRow);
 
 	forEachSrsInfoMember(pSrs, [this](auto& vec) { vec.reserve(numRowsToInsertSrs); });
 	forEachSrsInfoMember(pInsertSrs, [this](auto& vec) { vec.reserve(numRowsToInsertSrs); });
@@ -1298,7 +1300,7 @@ void DataLake::collectSrs(void)
 			// 273 PRB * 12 SC * 6 SRS sym * nRxAntSrs * 2(I+Q) = per-cell sample count
 			size_t perCellSamples = static_cast<size_t>(273) * 12 * 6 * nRxAntSrs * 2;
 			size_t dataIndex = pSrsIq->tsTaiNs.size() - 1;
-			size_t copySamples = std::min(perCellSamples, static_cast<size_t>(maxSrsIqSamplesPerRow)); // To-Do: revisit for mMIMO (>4 RX ant)
+			size_t copySamples = std::min(perCellSamples, static_cast<size_t>(maxSrsIqSamplesPerRow)); // truncated beyond data_config srs_max_rx_ant
 			size_t copyBytes = copySamples * sizeof(int16_t);
 			pSrsIq->iqData[dataIndex] = pSrsIq->pDataAlloc + (pSrsIq->writeOffsetBytes / sizeof(int16_t));
 			const int16_t* src = reinterpret_cast<const int16_t*>(srsOut_->pDataRxSrs + static_cast<size_t>(srsOut_->dataRxSrsHostCellStride) * cellIdx);
@@ -1405,7 +1407,7 @@ void DataLake::collectSrs(void)
 		// ChEst blob: nRxAntSrs * nPrbGrps * nAntPorts * sizeof(short2)
 		// Matches srs_rx.cpp::copyOutputToCPU which uses this exact formula
 		uint32_t hestBytes = static_cast<uint32_t>(nRxAntSrs) * chEst.nPrbGrps * ue.nAntPorts * sizeof(int32_t);
-		if (hestBytes > maxSrsHestBytesPerRow) hestBytes = maxSrsHestBytesPerRow; // To-Do: revisit maxSrsHestBytesPerRow for mMIMO (>4 RX ant)
+		if (hestBytes > maxSrsHestBytesPerRow) hestBytes = maxSrsHestBytesPerRow; // truncated beyond data_config srs_max_rx_ant
 
 		pSrsHest->tsSwNs.push_back(ts_ns);
 		pSrsHest->tsTaiNs.push_back(ts_tai_ns);

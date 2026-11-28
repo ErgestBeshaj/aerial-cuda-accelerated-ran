@@ -195,6 +195,7 @@ cuphydriver_config:
     # num_rows_srs_iq: 40
     # num_rows_srs: 70
     # num_rows_srs_hest: 90
+    # srs_max_rx_ant: 4          # Largest nRxAntSrs of any cell: sizes the srs_iq and srs_hest rows (up to 64; memory grows with it)
     # e3_rep_port: 5555           # E3 reply port for E3AP requests (dApp REQ → Agent REP)
     # e3_pub_port: 5556           # E3 publisher port for indication messages (Agent PUB → dApp SUB)
     # e3_sub_port: 5557           # E3 subscriber port for dApp messages (dApp PUB → Agent SUB)

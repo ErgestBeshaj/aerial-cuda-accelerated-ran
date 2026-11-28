@@ -377,6 +377,7 @@ struct cuphydriver_config
     uint32_t num_rows_srs_iq;
     uint32_t num_rows_srs;
     uint32_t num_rows_srs_hest;
+    uint16_t srs_max_rx_ant;
     uint8_t e3_agent_enabled;
     uint16_t e3_rep_port;
     uint16_t e3_pub_port;
@@ -526,6 +527,7 @@ public:
     uint32_t get_cuphydriver_num_rows_srs_iq();
     uint32_t get_cuphydriver_num_rows_srs();
     uint32_t get_cuphydriver_num_rows_srs_hest();
+    uint16_t get_cuphydriver_srs_max_rx_ant();
     uint8_t get_cuphydriver_e3_agent_enabled();
     uint16_t get_cuphydriver_e3_rep_port();
     uint16_t get_cuphydriver_e3_pub_port();
