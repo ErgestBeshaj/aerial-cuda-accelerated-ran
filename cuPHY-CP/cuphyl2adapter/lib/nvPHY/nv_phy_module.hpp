@@ -1525,6 +1525,17 @@ public:
         first_tick = ft;
     }
     slot_command_api::cell_sub_command& cell_sub_command(uint32_t cell_index) { return slot_command_array.at(current_slot_cmd_index).cells.at(cell_index); }
+    /**
+     * @brief Release the SRS.IND nvIPC buffers of the slot command for @p slot after cuphydriver aborted that UL slot.
+     *
+     * cuphydriver aborts an enqueued UL slot whose C-plane could not be sent (UL_TTI.request,
+     * SCF_ERROR_CODE_L1_UL_CPLANE_TX_ERROR); its SRS task then returns without the SRS callback, so the
+     * SRS.IND buffers reserved for the slot are neither sent nor freed. Safe to call more than once per slot.
+     *
+     * @param slot Slot indication of the aborted UL slot.
+     * @return 1 if released, 0 if no slot command with SRS matches, -1 if several match (left alone).
+     */
+    int release_srs_indication_buffers_on_ul_abort(const slot_command_api::slot_indication& slot);
     slot_command_api::slot_command&     slot_command() { return slot_command_array.at(current_slot_cmd_index); }
     cell_group_command*                 group_command()
     {
