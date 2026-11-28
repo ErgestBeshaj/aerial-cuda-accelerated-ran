@@ -1252,7 +1252,9 @@ void DataLake::collectSrs(void)
 
 	for (uint16_t ueIdx = 0; ueIdx < nSrsUes; ++ueIdx) {
 		auto& ue = ueArr[ueIdx];
-		uint16_t cellStatIdx = ue.cellIdx;
+		// ue.cellIdx indexes this slot's cell_dyn_info (cellPrmDynIdx), not the static cell parameters
+		auto& ueCellDyn = srsParams_->cell_dyn_info[ue.cellIdx];
+		uint16_t cellStatIdx = ueCellDyn.cellPrmStatIdx;
 		uint16_t cellId = srsStatPrms_->pCellStatPrms[cellStatIdx].phyCellId;
 
 		// --- SRS scalar table (per-UE) ---
@@ -1264,8 +1266,8 @@ void DataLake::collectSrs(void)
 		pSrs->rnti.push_back(ue.rnti);
 		// Cell-level config
 		pSrs->nCells.push_back(nCells);
-		pSrs->srsCellStartSym.push_back(srsParams_->cell_dyn_info[0].srsStartSym);
-		pSrs->srsCellNSrsSym.push_back(srsParams_->cell_dyn_info[0].nSrsSym);
+		pSrs->srsCellStartSym.push_back(ueCellDyn.srsStartSym);
+		pSrs->srsCellNSrsSym.push_back(ueCellDyn.nSrsSym);
 
 		// Measurements from cuphySrsReport_t
 		auto& rpt = srsOut_->pSrsReports[ueIdx];
@@ -1369,9 +1371,7 @@ void DataLake::collectSrs(void)
 		const uint8_t  curSrsHest  = (pSrsHest == &srsHestInfoBuf[0]) ? 0 : 1;
 		const uint8_t  curSrsRbSnr = (pSrs == &srsScalarInfo[0]) ? 0 : 1;
 
-		// One cell per cell_dyn_info entry; map cellPrmStatIdx -> cells[] slot.
-		int statIdxToCell[MAX_CELLS_PER_SLOT];
-		for (int s = 0; s < MAX_CELLS_PER_SLOT; ++s) statIdxToCell[s] = -1;
+		// One cell per cell_dyn_info entry, in the same order: a UE's cellIdx is its cells[] slot.
 		e3_srs_buffer_info.cells.resize(nCells);
 		for (uint16_t c = 0; c < nCells; ++c) {
 			uint16_t cellStatIdx = srsParams_->cell_dyn_info[c].cellPrmStatIdx;
@@ -1389,7 +1389,6 @@ void DataLake::collectSrs(void)
 			cell.current_srs_rb_snr_buffer = curSrsRbSnr;
 			cell.srs_rb_snr_write_index    = srsRbSnrBaseRow;
 			cell.ues.clear();
-			if (cellStatIdx < MAX_CELLS_PER_SLOT) statIdxToCell[cellStatIdx] = c;
 		}
 
 		for (uint16_t ueIdx = 0; ueIdx < nSrsUes; ++ueIdx) {
@@ -1434,7 +1433,7 @@ void DataLake::collectSrs(void)
 				reinterpret_cast<uint8_t*>(pSrs->pRbSnrDataAlloc));
 			m.srs_rb_snr_size = ue.nValidPrg * sizeof(float);
 
-			uint16_t nRxAntSrs = srsStatPrms_->pCellStatPrms[ue.cellIdx].nRxAntSrs;
+			uint16_t nRxAntSrs = srsStatPrms_->pCellStatPrms[srsParams_->cell_dyn_info[ue.cellIdx].cellPrmStatIdx].nRxAntSrs;
 			size_t hestRow = pSrsHest->tsTaiNs.size() - nSrsUes + ueIdx;
 			m.srs_hest_offset = static_cast<uint32_t>(
 				reinterpret_cast<uint8_t*>(pSrsHest->hestData[hestRow]) -
@@ -1442,8 +1441,7 @@ void DataLake::collectSrs(void)
 			m.srs_hest_size = static_cast<uint32_t>(nRxAntSrs) * chEst.nPrbGrps * ue.nAntPorts * sizeof(int32_t);
 			if (m.srs_hest_size > maxSrsHestBytesPerRow) m.srs_hest_size = maxSrsHestBytesPerRow;
 
-			int cellSlot = (ue.cellIdx < MAX_CELLS_PER_SLOT) ? statIdxToCell[ue.cellIdx] : -1;
-			if (cellSlot >= 0) e3_srs_buffer_info.cells[cellSlot].ues.push_back(m);
+			if (ue.cellIdx < nCells) e3_srs_buffer_info.cells[ue.cellIdx].ues.push_back(m);
 		}
 
 		for (auto& cell : e3_srs_buffer_info.cells) {
