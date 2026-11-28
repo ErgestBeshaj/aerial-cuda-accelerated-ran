@@ -608,7 +608,8 @@ class DataLake {
 		const uint16_t e3RepPort = 5555, // E3 reply port
 		const uint16_t e3PubPort = 5556, // E3 publisher port
 		const uint16_t e3SubPort = 5557, // E3 subscriber port
-		const bool dropTables = false
+		const bool dropTables = false,
+		const uint16_t srsMaxRxAnt = 4 // largest nRxAntSrs of any cell: sizes the SRS IQ and Hest rows (0 = 4)
     ):
 		numSamples_(numSamples),
 		numRowsToInsertHest(numRowsToInsertHest),
@@ -627,7 +628,11 @@ class DataLake {
 		enableDbInsert(enableDbInsert),
 		storeFailedPdu(storeFailedPdu),
 		datalakeDataTypes(datalakeDataTypes),
-		totalFhBytes(numFhSamples*sizeof(int16_t)*numRowsToInsertFh)
+		totalFhBytes(numFhSamples*sizeof(int16_t)*numRowsToInsertFh),
+		srsRowRxAnt(srsMaxRxAnt == 0 ? 4 : std::min<uint32_t>(srsMaxRxAnt, MAX_N_ANTENNAS_SUPPORTED)),
+		maxSrsIqSamplesPerRow(273 * 12 * 6 * srsRowRxAnt * 2),
+		maxSrsHestBytesPerRow(273 * srsRowRxAnt * 4 * 4),
+		maxSrsHestSamplesPerRow(maxSrsHestBytesPerRow / sizeof(int16_t))
 	{
 		totalHestBytes = maxHestSamplesPerRow * sizeof(hestDataType) * numRowsToInsertHest;
 		totalSrsIqBytes = maxSrsIqSamplesPerRow * sizeof(int16_t) * numRowsToInsertSrsIq;
@@ -755,15 +760,16 @@ class DataLake {
 		// Worst case: NH=4, NF=273*12=3276, N_ANT=4, N_LAYERS=4 -> 4*3276*4*4 = 209,664 complex samples (~1.6 MB/row)
 		const uint32_t maxHestSamplesPerRow = 273 * 12 * 4 * 4 * 4;
 
-		// SRS worst-case sizing at 4T4R (nRxAntSrs=4, nAntPorts=4).
-		// SRS IQ stride is per-cell: 6 SRS sym * 3276 SC * 4 ant * 2(I+Q) = 157,248 int16 samples (~307 KB/row).
-		static constexpr uint32_t maxSrsIqSamplesPerRow = 273 * 12 * 6 * 4 * 2;
+		// SRS worst-case sizing for srsRowRxAnt RX antennas (data_config srs_max_rx_ant, default 4) and nAntPorts=4.
+		const uint32_t srsRowRxAnt;
+		// SRS IQ stride is per-cell: 6 SRS sym * 3276 SC * nRxAnt * 2(I+Q) int16 samples (~307 KB/row at 4 antennas,
+		// ~4.8 MB/row at 64).
+		const uint32_t maxSrsIqSamplesPerRow;
 		// SRS Hest stride is per-UE (one row per UE per slot, see collectSrs).
-		// Worst case at 4T4R: nPrbGrps(273) * nRxAntSrs(4) * nAntPorts(4) * sizeof(short2)(4) = 17,472 B/row.
-		// Revisit if nRxAntSrs grows (mMIMO).
-		static constexpr uint32_t maxSrsHestBytesPerRow = 273 * 4 * 4 * 4;
+		// nPrbGrps(273) * nRxAntSrs * nAntPorts(4) * sizeof(short2)(4): 17,472 B/row at 4 antennas, 279,552 at 64.
+		const uint32_t maxSrsHestBytesPerRow;
 		// Same in int16 samples (short2 = 2 x int16 per complex element)
-		static constexpr uint32_t maxSrsHestSamplesPerRow = maxSrsHestBytesPerRow / sizeof(int16_t);
+		const uint32_t maxSrsHestSamplesPerRow;
 		// SRS RbSNR stride is per-UE (one row per UE per slot): max nValidPrg(273) * sizeof(float) = 1,092 B/row.
 		static constexpr uint32_t maxSrsRbSnrBytesPerRow = 273 * sizeof(float);
 		// Same in float samples
